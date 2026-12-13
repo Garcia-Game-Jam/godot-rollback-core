@@ -3,7 +3,13 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
     set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "Build the Apple Silicon extension")
     set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS deployment target")
 endif()
-project(rollback_core VERSION 0.1.0 LANGUAGES CXX)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION")
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" rollback_version)
+string(STRIP "${rollback_version}" rollback_version)
+if(NOT rollback_version MATCHES "^([0-9]+[.][0-9]+[.][0-9]+)(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$")
+    message(FATAL_ERROR "VERSION must be MAJOR.MINOR.PATCH with an optional prerelease suffix.")
+endif()
+project(rollback_core VERSION "${CMAKE_MATCH_1}" LANGUAGES CXX)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     if(NOT CMAKE_OSX_ARCHITECTURES STREQUAL "arm64" OR NOT CMAKE_SYSTEM_PROCESSOR STREQUAL "arm64")
@@ -27,12 +33,11 @@ set(GODOTCPP_BUILD_PROFILE "${CMAKE_CURRENT_SOURCE_DIR}/build_profile.json"
 add_subdirectory(godot-cpp EXCLUDE_FROM_ALL)
 
 add_library(rollback_core SHARED
-    src/packed_state_codec.cpp
     src/register_types.cpp
-    src/rollback_core.cpp
-    src/schema_writer.cpp
+    src/rollback_session.cpp
 )
 target_compile_features(rollback_core PRIVATE cxx_std_17)
+target_compile_definitions(rollback_core PRIVATE ROLLBACK_RELEASE_VERSION="${rollback_version}")
 target_link_libraries(rollback_core PRIVATE godot::cpp)
 get_target_property(godot_suffix godot-cpp GODOTCPP_SUFFIX)
 get_target_property(godot_platform godot-cpp GODOTCPP_PLATFORM)

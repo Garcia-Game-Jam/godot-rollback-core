@@ -17,9 +17,11 @@ file(WRITE "${test_dir}/addons/rollback_core/rollback_core.gdextension"
     "[libraries]\n${platform}.${arch} = \"res://addons/rollback_core/bin/${library_name}\"\n"
 )
 
+file(READ "${source_dir}/VERSION" expected_version)
+string(STRIP "${expected_version}" expected_version)
 execute_process(
     COMMAND "${godot_executable}" --headless --path "${test_dir}"
-        --script res://tests/rollback_core_test.gd
+        --script res://tests/rollback_core_test.gd -- "${expected_version}"
     TIMEOUT 45 RESULT_VARIABLE exit_code OUTPUT_VARIABLE stdout ERROR_VARIABLE stderr
 )
 set(output "${stdout}\n${stderr}")
@@ -27,18 +29,6 @@ message("${output}")
 if(NOT exit_code STREQUAL "0" OR NOT output MATCHES "Rollback Core tests passed")
     message(FATAL_ERROR "Godot rollback tests did not pass (exit ${exit_code}).")
 endif()
-foreach(expected IN ITEMS
-    "PackedStateCodec: invalid or truncated state"
-    "PackedStateCodec: clear"
-    "SchemaWriter: write_packets"
-)
-    string(REGEX MATCHALL "ERROR: ${expected}" matches "${output}")
-    list(LENGTH matches count)
-    if(NOT count EQUAL 1)
-        message(FATAL_ERROR "Expected exactly one diagnostic for ${expected}.")
-    endif()
-    string(REGEX REPLACE "ERROR: ${expected}[^\r\n]*" "" output "${output}")
-endforeach()
 if(output MATCHES "ERROR:|leaked at exit|resources still in use at exit|runtime error:")
     message(FATAL_ERROR "Unexpected Godot or sanitizer diagnostic.")
 endif()

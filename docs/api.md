@@ -1,69 +1,51 @@
-# Godot API contract
+# Godot gameplay API
 
-Godot loads the GDExtension from `addons/rollback_core/rollback_core.gdextension`.
-The game owns simulation, tick scheduling, rollback history, transport, and the
-list of fields to retain. The extension handles packing, restoring, snapshot
-encoding, and packet assembly.
+A `RollbackSession` keeps typed snapshots in native history. Your game decides
+what state to record and when to restore it.
 
-## Version and loading
+## Quick start
 
-`RollbackCore.api_version() -> int` currently returns **3**. Check that
-`ClassDB.class_exists(&"RollbackCore")` is true and the API version matches the
-integration before instantiating the native classes. A project that supports
-running without the addon can then select its script implementation. The API
-version describes the script interface. It does not identify the caller's schema
-or negotiate compatibility with a remote peer.
+Use one session per state stream. Declare a data-only GDScript class directly
+extending `RollbackSnapshot` with supported typed fields. The class must be
+constructible without arguments.
 
-`RollbackCore.ping(int) -> int` and `echo(PackedByteArray) -> PackedByteArray`
-are diagnostics for checking the extension and measuring call overhead.
+```gdscript
+class MotionSnapshot extends RollbackSnapshot:
+    var position: Vector3
+    var sequence: int
 
-## PackedStateCodec
+var history := RollbackSession.new()
 
-| Method | Contract |
+func setup_history() -> Error:
+    return history.configure(MotionSnapshot, 120)
+
+func save_position(tick: int, position: Vector3) -> Error:
+    var snapshot := MotionSnapshot.new()
+    snapshot.position = position
+    snapshot.sequence = tick
+    return history.record(tick, snapshot)
+
+func read_position(tick: int) -> MotionSnapshot:
+    return history.read(tick) as MotionSnapshot
+```
+
+Configure the session once in your game and retain it across ticks.
+
+| Method | Behavior |
 |---|---|
-| `setup(fields: Array) -> void` | Replace the field table. Each entry is `[object, property, Variant.Type]`. The order is part of the binary format. |
-| `field_count() -> int` | Return the number of registered entries. Malformed rows and objects already freed are skipped during setup. |
-| `pack() -> PackedByteArray` | Read the registered properties and write a sparse snapshot. |
-| `unpack(bytes: PackedByteArray) -> bool` | Apply the snapshot. Empty input resets supported fields to their zero values. False indicates rejected data and can follow partial application. |
-| `clear() -> void` | Forget the field table and release the instance's scratch storage. |
+| `configure(snapshot_script, capacity) -> Error` | Validate and cache the field layout and allocate history for the requested number of ticks. Successful reconfiguration clears history. |
+| `record(tick, snapshot) -> Error` | Copy the typed field values into history. Recording the same tick again replaces its snapshot. |
+| `read(tick) -> RollbackSnapshot` | Return a fresh typed copy, or `null` if the tick is missing or expired. |
 
-Use the same field order, property types, and schema on producer and consumer.
-The count byte is a format hint. It cannot validate a schema. Supported types
-are bool, int, float, Vector2, Vector3, Color, String, and StringName. Strings
-must fit in 65,535 UTF-8 bytes. The codec keeps object IDs, so it does not keep
-registered objects alive. Keep the objects alive while you need their state.
-Use trusted snapshots. Restore is not transactional, and serialized writes can
-call a property's setter.
+The supported fields are `bool`, `int`, `float`, `Vector2`, and `Vector3`.
+Use the same field layout and library version on both peers.
 
-## SchemaWriter
+See the [transport adapter reference](transport.md) to replicate snapshots.
 
-- `encode_body(properties, values, kinds, serializers, fallback, sparse) -> PackedByteArray`
-  takes an ordered array of property keys and dictionaries keyed by those same
-  identifiers. A sparse snapshot includes keys present in `values`. A dense
-  snapshot sends every listed field, so supply a value for every key.
-- `write_packets(tick, max_size, ids, names, bodies) -> Array[PackedByteArray]`
-  takes equally sized ID, name, and encoded-body lists in wire order. Use the
-  name field for a negative ID. The size limit is a batching target. An
-  individual frame that exceeds it is sent on its own.
+`RollbackSession.api_version()` returns the library release version as a string.
+For example, the build from tag `v0.2.0` returns `"0.2.0"`. The version reports the
+installed addon. The game supplies the matching snapshot layout on both peers.
 
-The numeric wire kinds are defined in [schema_writer.h](../src/schema_writer.h).
-Kind 0 uses the matching script serializer or fallback, whose method is
-`encode(value, buffer: StreamPeerBuffer)`. This is a specific wire encoding.
-The caller needs a matching protocol and decoder. The writer can run without
-netfox installed, but its format was designed to match the corresponding
-netfox encoding.
-
-Use each codec or writer instance on the Godot main thread. Avoid re-entering
-the same instance from a property or serializer callback.
-
-## Dependencies
-
-The compiled addon needs a compatible Godot 4.x runtime and the platform's
-standard system libraries. The manifest declares Godot 4.5 as its minimum
-version. CI runs the integration tests with Godot 4.6.3. The addon does not load
-netfox, a transport plugin, or a separate scripting runtime.
-
-Building from source requires CMake, a C++17 compiler, and the pinned public
-godot-cpp submodule. Its binding generator uses Python 3. CTest runs the
-standalone Godot fixtures. None of those build tools are needed to install a
-compiled package.
+The manifest declares Godot 4.5 as its minimum. CI uses Godot 4.6.3. Prebuilt
+binaries rely on Godot and the platform's standard system libraries. See the
+[build instructions](../CONTRIBUTING.md#build-and-test-the-library) for source builds.

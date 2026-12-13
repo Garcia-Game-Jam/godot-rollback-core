@@ -1,8 +1,6 @@
 #include "register_types.h"
 
-#include "packed_state_codec.h"
-#include "rollback_core.h"
-#include "schema_writer.h"
+#include "rollback_session.h"
 
 #include <gdextension_interface.h>
 #include <godot_cpp/godot.hpp>
@@ -13,9 +11,8 @@ void initialize_rollback_core(ModuleInitializationLevel p_level) {
 	if (p_level != MODULE_INITIALIZATION_LEVEL_SCENE) {
 		return;
 	}
-	GDREGISTER_CLASS(RollbackCore);
-	GDREGISTER_CLASS(PackedStateCodec);
-	GDREGISTER_CLASS(SchemaWriter);
+	GDREGISTER_CLASS(RollbackSnapshot);
+	GDREGISTER_CLASS(RollbackSession);
 }
 
 void uninitialize_rollback_core(ModuleInitializationLevel p_level) {
