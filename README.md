@@ -6,7 +6,7 @@ A C++ GDExtension for packing rollback state, encoding snapshots, and assembling
 
 1. Choose a version from [Releases](https://github.com/Garcia-Game-Jam/godot-rollback-core/releases). Download the ZIP for each target platform and verify it against the release's `SHA256SUMS`.
 2. Extract `addons/rollback_core/` into your project. On a shared checkout that exports to both platforms, combine the two binary directories and retain the entries for each target in the `.gdextension` manifest. Carry the license and third-party notices with redistributed binaries.
-3. Reopen the project and follow the [Godot API quick start](docs/api.md#quick-start).
+3. Reopen the project and follow the [Godot API quick start](docs/api.md#typed-rollback-session).
 
 ## Build and test the library
 

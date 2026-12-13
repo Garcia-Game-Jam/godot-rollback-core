@@ -30,6 +30,7 @@ add_library(rollback_core SHARED
     src/packed_state_codec.cpp
     src/register_types.cpp
     src/rollback_core.cpp
+    src/rollback_session.cpp
     src/schema_writer.cpp
 )
 target_compile_features(rollback_core PRIVATE cxx_std_17)

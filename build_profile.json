@@ -1,3 +1,3 @@
 {
-  "enabled_classes": ["Mutex", "OS", "StreamPeerBuffer"]
+  "enabled_classes": ["Mutex", "OS", "Script", "StreamPeerBuffer"]
 }

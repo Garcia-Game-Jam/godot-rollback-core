@@ -4,7 +4,47 @@ Rollback Core packs and restores game-owned state and encodes outgoing snapshots
 The host game owns field definitions, simulation, tick scheduling, history,
 transport, and the receiving decoder.
 
-## Quick start
+## Typed rollback session
+
+Use one session per state stream. Declare a data-only GDScript class directly
+extending `RollbackSnapshot`. Give it a stable `SNAPSHOT_ID` string and typed
+fields. The class must be constructible without arguments.
+
+```gdscript
+class MotionSnapshot extends RollbackSnapshot:
+    const SNAPSHOT_ID = "example.motion.v1"
+    var position: Vector3
+    var sequence: int
+
+var history := RollbackSession.new()
+
+func configure_history(outbound: Callable) -> Error:
+    return history.configure(MotionSnapshot, 120, outbound)
+```
+
+- `configure(snapshot_script, capacity, transport = Callable()) -> Error` caches
+  the reflected layout and allocates history storage. A transport callback takes
+  one `PackedByteArray`; it can return an `Error`.
+- `record(tick, snapshot) -> Error` copies field values into a native ring slot.
+  Re-recording a tick in the retained window replaces that slot.
+- `read(tick) -> RollbackSnapshot` returns a fresh typed copy or `null` if that
+  tick is missing or expired.
+- `send(tick) -> Error` passes an encoded snapshot to the configured adapter.
+  Recording is local. The game decides when to send and which peers receive it.
+- `receive(packet) -> Error` validates the snapshot before storing it under its
+  tick. The game routes packets to the correct stream and enforces peer authority.
+
+The first format supports bool (1 byte), int and float (8 each), Vector2 (8),
+and Vector3 (12). Fields are ordered by name and encoded in little endian. The
+packet adds a 16-byte header containing a layout fingerprint and tick. Use a new
+snapshot ID for a semantic change. The layout fingerprint detects incompatibility;
+transport authentication remains the host game's responsibility. C++ reuses its
+history slots and encode scratch space. `read()` creates an object and `send()`
+copies bytes across the adapter boundary.
+
+## Existing codec and writer APIs
+
+### Optional loading and version check
 
 Godot registers the classes when it loads the addon's `.gdextension` manifest.
 Check API version 3 before creating a codec. Keep one codec per field table and

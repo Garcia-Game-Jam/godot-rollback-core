@@ -2,6 +2,7 @@
 
 #include "packed_state_codec.h"
 #include "rollback_core.h"
+#include "rollback_session.h"
 #include "schema_writer.h"
 
 #include <gdextension_interface.h>
@@ -14,6 +15,8 @@ void initialize_rollback_core(ModuleInitializationLevel p_level) {
 		return;
 	}
 	GDREGISTER_CLASS(RollbackCore);
+	GDREGISTER_CLASS(RollbackSnapshot);
+	GDREGISTER_CLASS(RollbackSession);
 	GDREGISTER_CLASS(PackedStateCodec);
 	GDREGISTER_CLASS(SchemaWriter);
 }
