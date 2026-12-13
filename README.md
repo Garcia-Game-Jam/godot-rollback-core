@@ -19,7 +19,6 @@ then call `record()` and `read()` as the simulation advances.
 
 ```gdscript
 class MotionSnapshot extends RollbackSnapshot:
-    const SNAPSHOT_ID = "example.motion.v1"
     var position: Vector3
 
 var history := RollbackSession.new()

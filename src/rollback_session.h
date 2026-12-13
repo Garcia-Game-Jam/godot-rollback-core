@@ -31,7 +31,7 @@ class RollbackSession : public RefCounted {
 	std::vector<uint8_t> storage;
 	std::vector<uint8_t> scratch;
 	std::vector<int64_t> ticks;
-	uint64_t schema = 0;
+	uint8_t stream_id = 0;
 	int64_t latest = -1;
 	bool busy = false;
 
@@ -44,7 +44,7 @@ protected:
 
 public:
 	enum { API_VERSION = 4 };
-	Error configure(const Ref<Script> &script, int64_t capacity, const Callable &transport);
+	Error configure(const Ref<Script> &script, int64_t capacity, const Callable &transport, int64_t id);
 	Error record(int64_t tick, const Ref<RollbackSnapshot> &snapshot);
 	Ref<RollbackSnapshot> read(int64_t tick);
 	Error send(int64_t tick);

@@ -3,7 +3,6 @@
 #include "reentry_guard.h"
 
 #include <godot_cpp/core/class_db.hpp>
-#include <godot_cpp/variant/char_string.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector3.hpp>
@@ -17,7 +16,8 @@ using namespace godot;
 
 namespace {
 
-constexpr size_t HEADER_BYTES = 16;
+constexpr size_t TICK_OFFSET = 1;
+constexpr size_t HEADER_BYTES = TICK_OFFSET + sizeof(uint64_t);
 constexpr size_t MAX_STORAGE = 64 * 1024 * 1024;
 
 template <typename T>
@@ -75,41 +75,27 @@ Variant read_field(const uint8_t *bytes, Variant::Type type) {
 	}
 }
 
-void hash_text(uint64_t &hash, const String &text) {
-	const CharString bytes = text.utf8();
-	for (int64_t i = 0; i < bytes.length(); ++i) {
-		hash = (hash ^ static_cast<uint8_t>(bytes[i])) * UINT64_C(1099511628211);
-	}
-	hash *= UINT64_C(1099511628211); // Separate fields with a zero byte.
-}
-
 } // namespace
 
 void RollbackSession::_bind_methods() {
 	BIND_CONSTANT(API_VERSION);
-	ClassDB::bind_method(D_METHOD("configure", "snapshot_script", "capacity", "transport"),
-			&RollbackSession::configure, DEFVAL(Callable()));
+	ClassDB::bind_method(D_METHOD("configure", "snapshot_script", "capacity", "transport", "stream_id"),
+			&RollbackSession::configure, DEFVAL(Callable()), DEFVAL(0));
 	ClassDB::bind_method(D_METHOD("record", "tick", "snapshot"), &RollbackSession::record);
 	ClassDB::bind_method(D_METHOD("read", "tick"), &RollbackSession::read);
 	ClassDB::bind_method(D_METHOD("send", "tick"), &RollbackSession::send);
 	ClassDB::bind_method(D_METHOD("receive", "packet"), &RollbackSession::receive);
 }
 
-Error RollbackSession::configure(const Ref<Script> &script, int64_t capacity, const Callable &transport) {
+Error RollbackSession::configure(const Ref<Script> &script, int64_t capacity, const Callable &transport, int64_t id) {
 	const ReentryGuard guard(busy);
 	if (!guard.entered) {
 		return ERR_BUSY;
 	}
 	if (script.is_null() || !script->can_instantiate() || script->get_base_script().is_valid()
 			|| script->get_instance_base_type() != StringName("RollbackSnapshot")
-			|| capacity < 1 || capacity > 65536) {
+			|| capacity < 1 || capacity > 65536 || id < 0 || id > 255) {
 		return ERR_INVALID_PARAMETER;
-	}
-
-	const Dictionary constants = script->get_script_constant_map();
-	const Variant id = constants.get("SNAPSHOT_ID", Variant());
-	if (id.get_type() != Variant::STRING || String(id).is_empty()) {
-		return ERR_INVALID_DATA;
 	}
 
 	std::vector<Field> layout;
@@ -133,15 +119,10 @@ Error RollbackSession::configure(const Ref<Script> &script, int64_t capacity, co
 	std::sort(layout.begin(), layout.end(), [](const Field &a, const Field &b) {
 		return String(a.name) < String(b.name);
 	});
-	uint64_t fingerprint = UINT64_C(14695981039346656037);
-	hash_text(fingerprint, "rollback.snapshot.1");
-	hash_text(fingerprint, String(id));
 	size_t size = HEADER_BYTES;
 	for (Field &field : layout) {
 		field.offset = size;
 		size += field_width(field.type);
-		hash_text(fingerprint, String(field.name));
-		fingerprint = (fingerprint ^ static_cast<uint64_t>(field.type)) * UINT64_C(1099511628211);
 	}
 	if (size > MAX_STORAGE / static_cast<size_t>(capacity)) {
 		return ERR_OUT_OF_MEMORY;
@@ -153,7 +134,7 @@ Error RollbackSession::configure(const Ref<Script> &script, int64_t capacity, co
 	storage.resize(size * static_cast<size_t>(capacity));
 	scratch.resize(size);
 	ticks.assign(static_cast<size_t>(capacity), -1);
-	schema = fingerprint;
+	stream_id = static_cast<uint8_t>(id);
 	latest = -1;
 	return OK;
 }
@@ -187,8 +168,8 @@ Error RollbackSession::record(int64_t tick, const Ref<RollbackSnapshot> &snapsho
 		return ERR_INVALID_PARAMETER;
 	}
 	uint8_t *bytes = scratch.data();
-	write_value(bytes, schema);
-	write_value(bytes + 8, static_cast<uint64_t>(tick));
+	bytes[0] = stream_id;
+	write_value(bytes + TICK_OFFSET, static_cast<uint64_t>(tick));
 	for (const Field &field : fields) {
 		const Variant value = snapshot->get(field.name);
 		if (value.get_type() != field.type) {
@@ -249,10 +230,10 @@ Error RollbackSession::receive(const PackedByteArray &packet) {
 		return ERR_INVALID_DATA;
 	}
 	const uint8_t *bytes = packet.ptr();
-	if (read_value<uint64_t>(bytes) != schema) {
+	if (bytes[0] != stream_id) {
 		return ERR_INVALID_DATA;
 	}
-	const uint64_t wire_tick = read_value<uint64_t>(bytes + 8);
+	const uint64_t wire_tick = read_value<uint64_t>(bytes + TICK_OFFSET);
 	if (wire_tick > static_cast<uint64_t>(std::numeric_limits<int64_t>::max())
 			|| !in_window(static_cast<int64_t>(wire_tick))) {
 		return ERR_INVALID_DATA;

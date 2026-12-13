@@ -20,7 +20,6 @@ func _run() -> void:
 class MotionSnapshot:
 	extends RollbackSnapshot
 
-	const SNAPSHOT_ID = "sample.motion.v1"
 	var airborne: bool
 	var position: Vector3
 	var sequence: int
@@ -29,7 +28,6 @@ class MotionSnapshot:
 class OtherSnapshot:
 	extends RollbackSnapshot
 
-	const SNAPSHOT_ID = "sample.other.v1"
 	var airborne: bool
 	var position: Vector3
 	var sequence: int
@@ -38,7 +36,6 @@ class OtherSnapshot:
 class VariableSnapshot:
 	extends RollbackSnapshot
 
-	const SNAPSHOT_ID = "sample.variable.v1"
 	var label: String
 
 
@@ -47,10 +44,14 @@ func _test_session() -> void:
 	var local := RollbackSession.new()
 	var remote := RollbackSession.new()
 	var incompatible := RollbackSession.new()
-	check(local.configure(MotionSnapshot, 2, func(bytes: PackedByteArray): packets.append(bytes)) == OK,
+	check(local.configure(MotionSnapshot, 2, func(bytes: PackedByteArray): packets.append(bytes), 255) == OK,
 		"configure reflected motion schema")
-	check(remote.configure(MotionSnapshot, 2) == OK, "configure receiver")
-	check(incompatible.configure(OtherSnapshot, 2) == OK, "configure different schema")
+	check(remote.configure(MotionSnapshot, 2, Callable(), 255) == OK, "configure receiver")
+	check(incompatible.configure(MotionSnapshot, 2, Callable(), 0) == OK, "configure different stream")
+	check(remote.configure(MotionSnapshot, 2, Callable(), 256) == ERR_INVALID_PARAMETER,
+		"stream ID must fit in one byte")
+	check(remote.configure(MotionSnapshot, 2, Callable(), -1) == ERR_INVALID_PARAMETER,
+		"negative stream IDs are refused")
 	check(remote.configure(VariableSnapshot, 2) == ERR_INVALID_DATA,
 		"variable-width fields are refused without replacing the current session")
 
@@ -71,13 +72,14 @@ func _test_session() -> void:
 	if packets.size() != 1:
 		return
 	var packet := packets[0]
-	check(packet.size() == 37, "packet size is 16 header bytes and 21 fixed-width field bytes")
+	check(packet.size() == 30, "packet size is 9 header bytes and 21 fixed-width field bytes")
+	check(packet[0] == 255 and packet.decode_u64(1) == 4, "the stream byte precedes the tick")
 	check(remote.receive(packet) == OK, "receive validated packet into history")
 	_check_sequence(remote, 4, -99, "receiver restores values")
-	check(incompatible.receive(packet) == ERR_INVALID_DATA, "same layout with another ID is refused")
+	check(incompatible.receive(packet) == ERR_INVALID_DATA, "same layout routed to another stream is refused")
 	check(remote.receive(packet.slice(0, packet.size() - 1)) == ERR_INVALID_DATA, "truncation is refused")
 	var invalid := packet.duplicate()
-	invalid[16] = 2
+	invalid[9] = 2
 	check(remote.receive(invalid) == ERR_INVALID_DATA, "noncanonical bool is refused")
 	_check_sequence(remote, 4, -99, "invalid input leaves history intact")
 	check(local.record(6, sample) == OK and local.read(4) == null, "ring expires old ticks")
