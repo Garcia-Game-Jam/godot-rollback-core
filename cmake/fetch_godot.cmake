@@ -12,7 +12,7 @@ file(ARCHIVE_EXTRACT INPUT "${archive}" DESTINATION "${rollback_godot_dir}")
 if(NOT EXISTS "${rollback_godot_executable}")
     message(FATAL_ERROR "Godot executable not present in the verified archive.")
 endif()
-if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
+if(NOT CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
     file(CHMOD "${rollback_godot_executable}" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
         GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
 endif()

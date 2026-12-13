@@ -10,3 +10,5 @@ windows.debug.x86_64 = "res://addons/rollback_core/bin/librollback_core.windows.
 windows.release.x86_64 = "res://addons/rollback_core/bin/librollback_core.windows.template_release.x86_64.dll"
 linux.debug.x86_64 = "res://addons/rollback_core/bin/librollback_core.linux.template_debug.x86_64.so"
 linux.release.x86_64 = "res://addons/rollback_core/bin/librollback_core.linux.template_release.x86_64.so"
+macos.debug.arm64 = "res://addons/rollback_core/bin/librollback_core.macos.template_debug.arm64.dylib"
+macos.release.arm64 = "res://addons/rollback_core/bin/librollback_core.macos.template_release.arm64.dylib"

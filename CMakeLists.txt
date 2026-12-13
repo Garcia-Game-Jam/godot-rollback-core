@@ -1,9 +1,17 @@
 cmake_minimum_required(VERSION 3.22)
+if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
+    set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "Build the Apple Silicon extension")
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS deployment target")
+endif()
 project(rollback_core VERSION 0.1.0 LANGUAGES CXX)
 
-if(NOT (CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME STREQUAL "Windows")
-   OR NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
-    message(FATAL_ERROR "Rollback Core supports Linux and Windows x86_64.")
+if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+    if(NOT CMAKE_OSX_ARCHITECTURES STREQUAL "arm64" OR NOT CMAKE_SYSTEM_PROCESSOR STREQUAL "arm64")
+        message(FATAL_ERROR "macOS builds require an Apple Silicon host and arm64 target.")
+    endif()
+elseif(NOT (CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME STREQUAL "Windows")
+       OR NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
+    message(FATAL_ERROR "Rollback Core supports Apple Silicon macOS and x86_64 Linux and Windows.")
 endif()
 if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/godot-cpp/CMakeLists.txt")
     message(FATAL_ERROR "Run git submodule update --init before configuring.")
@@ -28,6 +36,7 @@ target_compile_features(rollback_core PRIVATE cxx_std_17)
 target_link_libraries(rollback_core PRIVATE godot::cpp)
 get_target_property(godot_suffix godot-cpp GODOTCPP_SUFFIX)
 get_target_property(godot_platform godot-cpp GODOTCPP_PLATFORM)
+get_target_property(godot_arch godot-cpp GODOTCPP_ARCH)
 set_target_properties(rollback_core PROPERTIES
     CXX_EXTENSIONS OFF
     CXX_VISIBILITY_PRESET hidden
@@ -61,6 +70,7 @@ if(BUILD_TESTING)
         "-Dtest_dir=${CMAKE_CURRENT_BINARY_DIR}/test-project"
         "-Dgodot_executable=${ROLLBACK_GODOT_EXECUTABLE}"
         "-Dplatform=${godot_platform}"
+        "-Darch=${godot_arch}"
         "-Dlibrary=$<TARGET_FILE:rollback_core>"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/test_godot.cmake"
     )
