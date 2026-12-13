@@ -1,31 +1,36 @@
 # Godot Rollback Core
 
-A C++ GDExtension for packing rollback state, encoding snapshots, and assembling network packets in Godot. Your game supplies the field schema, simulation, and networking. The typed session records and reads Godot snapshots using native storage.
+A native Godot addon for recording typed rollback snapshots, restoring them by tick,
+and sending them through your game's transport. C++ handles the snapshot layout,
+history storage, and serialization. Your game supplies the state and runs the
+simulation.
 
-## Install in a Godot project
+## Install
 
-1. Choose a version from [Releases](https://github.com/Garcia-Game-Jam/godot-rollback-core/releases). Download the ZIP for each target platform and verify it against the release's `SHA256SUMS`.
-2. Extract `addons/rollback_core/` into your project. For a project that exports to multiple platforms, combine the binary directories and retain the entries for each target in the `.gdextension` manifest. Carry the license and third-party notices with redistributed binaries.
-3. Reopen the project and follow the [Godot API quick start](docs/api.md#quick-start).
+Download a [release](https://github.com/Garcia-Game-Jam/godot-rollback-core/releases)
+for your target platform, verify the ZIP against `SHA256SUMS`, and copy
+`addons/rollback_core/` into your Godot project. Reopen the project to load the
+extension. For multiple target platforms, merge the binaries and manifest entries.
 
-## Build and test the library
+## Use
 
-Use CMake 3.22 or newer, Python 3 for godot-cpp’s binding generator, and a C++17 compiler. CI targets x86_64 Windows and Linux and arm64 macOS on Apple Silicon. CI tests with Godot 4.6.3.
+Define a typed `RollbackSnapshot`, configure one `RollbackSession` per stream,
+then call `record()` and `read()` as the simulation advances.
 
-```sh
-git submodule update --init
-cmake -P cmake/fetch_godot.cmake
-cmake -S . -B build/debug -DCMAKE_BUILD_TYPE=Release -DGODOTCPP_TARGET=template_debug
-cmake --build build/debug --config Release
-ctest --test-dir build/debug -C Release --output-on-failure --no-tests=error
+```gdscript
+class MotionSnapshot extends RollbackSnapshot:
+    const SNAPSHOT_ID = "example.motion.v1"
+    var position: Vector3
+
+var history := RollbackSession.new()
+
+func setup_history() -> Error:
+    return history.configure(MotionSnapshot, 120)
 ```
 
-Use `-DROLLBACK_GODOT_EXECUTABLE=/path/to/godot` to test with an installed engine. `CMAKE_BUILD_TYPE` controls compiler optimization for single-configuration generators. `GODOTCPP_TARGET` selects the Godot binary flavor. To build the release flavor, use a separate build directory and set `-DGODOTCPP_TARGET=template_release`. Run `cmake --install <build-dir> --config Release --prefix dist` for each flavor to assemble a package.
+Pass a `MotionSnapshot` to `history.record(tick, snapshot)`. Call
+`history.read(tick)` to get a copy of the state recorded at that tick.
+See the [gameplay API](docs/api.md) and the [transport adapter](docs/transport.md)
+for details.
 
-## CI and releases
-
-CI builds and tests both Godot binary flavors on Windows, Linux, and Apple Silicon macOS, checks the package contents, and runs the Linux debug library under UndefinedBehaviorSanitizer. Each job has a five-minute timeout.
-
-Maintainers tag a tested commit on `main` as `vMAJOR.MINOR.PATCH` or use a prerelease suffix such as `-rc.1`. CI rebuilds from the tag, verifies the packages, and publishes platform ZIPs and their checksums.
-
-See [AGENTS.md](AGENTS.md) for contributor rules and [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for licensing.
+[Contributing](CONTRIBUTING.md) · [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

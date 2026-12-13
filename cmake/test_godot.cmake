@@ -27,22 +27,6 @@ message("${output}")
 if(NOT exit_code STREQUAL "0" OR NOT output MATCHES "Rollback Core tests passed")
     message(FATAL_ERROR "Godot rollback tests did not pass (exit ${exit_code}).")
 endif()
-foreach(expected IN ITEMS
-    "PackedStateCodec: invalid or truncated state"
-    "PackedStateCodec: clear"
-    "SchemaWriter: write_packets"
-    "SchemaWriter: unknown wire kind"
-    "SchemaWriter: a property has no serializer"
-    "SchemaWriter: packet ID zero is reserved"
-    "SchemaWriter: packet body is empty"
-)
-    string(REGEX MATCHALL "ERROR: ${expected}" matches "${output}")
-    list(LENGTH matches count)
-    if(NOT count EQUAL 1)
-        message(FATAL_ERROR "Expected exactly one diagnostic for ${expected}.")
-    endif()
-    string(REGEX REPLACE "ERROR: ${expected}[^\r\n]*" "" output "${output}")
-endforeach()
 if(output MATCHES "ERROR:|leaked at exit|resources still in use at exit|runtime error:")
     message(FATAL_ERROR "Unexpected Godot or sanitizer diagnostic.")
 endif()

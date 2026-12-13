@@ -86,6 +86,7 @@ void hash_text(uint64_t &hash, const String &text) {
 } // namespace
 
 void RollbackSession::_bind_methods() {
+	BIND_CONSTANT(API_VERSION);
 	ClassDB::bind_method(D_METHOD("configure", "snapshot_script", "capacity", "transport"),
 			&RollbackSession::configure, DEFVAL(Callable()));
 	ClassDB::bind_method(D_METHOD("record", "tick", "snapshot"), &RollbackSession::record);

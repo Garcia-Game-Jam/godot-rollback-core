@@ -1,7 +1,7 @@
 # Instructions for contributors and agents
 
 - Rollback Core is a standalone Godot GDExtension. Use CMake to build and CTest
-  to run the synthetic Godot tests. Follow the build commands in README.md.
+  to run the synthetic Godot tests. Follow the build commands in CONTRIBUTING.md.
 - Keep gameplay code, assets, private project references, packet captures, and
   game-specific schemas and fixtures out of this repository. Fixtures use made-up
   field names and values.

@@ -1,6 +1,6 @@
 # Third-party notices
 
-The build uses godot-cpp. The schema writer is compatible with netfox's MIT-licensed snapshot serializers.
+The build uses godot-cpp. Earlier releases included compatibility with netfox's MIT-licensed snapshot serializers.
 
 ## godot-cpp
 

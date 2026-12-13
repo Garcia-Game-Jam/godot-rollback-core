@@ -42,9 +42,13 @@ The supported fields are `bool`, `int`, `float`, `Vector2`, and `Vector3`.
 Keep the snapshot ID stable across builds that share the same schema and
 meaning. Use a new ID for a change in meaning.
 
-See the [transport adapter reference](transport.md) to replicate snapshots and
-the [legacy bindings](legacy-api.md) to maintain an existing codec integration.
+See the [transport adapter reference](transport.md) to replicate snapshots.
+
+`RollbackSession.API_VERSION` is 4 for this interface. Integrations upgrading
+from API 3 should define a `RollbackSnapshot` for each state stream and adopt the
+typed session on both peers. API 3 packets and the typed session's packets use
+different wire formats.
 
 The manifest declares Godot 4.5 as its minimum. CI uses Godot 4.6.3. Prebuilt
 binaries rely on Godot and the platform's standard system libraries. See the
-[build instructions](../README.md#build-and-test-the-library) for source builds.
+[build instructions](../CONTRIBUTING.md#build-and-test-the-library) for source builds.

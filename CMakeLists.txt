@@ -3,7 +3,7 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
     set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "Build the Apple Silicon extension")
     set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS deployment target")
 endif()
-project(rollback_core VERSION 0.1.0 LANGUAGES CXX)
+project(rollback_core VERSION 0.2.0 LANGUAGES CXX)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     if(NOT CMAKE_OSX_ARCHITECTURES STREQUAL "arm64" OR NOT CMAKE_SYSTEM_PROCESSOR STREQUAL "arm64")
@@ -27,11 +27,8 @@ set(GODOTCPP_BUILD_PROFILE "${CMAKE_CURRENT_SOURCE_DIR}/build_profile.json"
 add_subdirectory(godot-cpp EXCLUDE_FROM_ALL)
 
 add_library(rollback_core SHARED
-    src/packed_state_codec.cpp
     src/register_types.cpp
-    src/rollback_core.cpp
     src/rollback_session.cpp
-    src/schema_writer.cpp
 )
 target_compile_features(rollback_core PRIVATE cxx_std_17)
 target_link_libraries(rollback_core PRIVATE godot::cpp)
