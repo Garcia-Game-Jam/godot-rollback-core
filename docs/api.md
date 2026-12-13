@@ -42,10 +42,9 @@ Use the same field layout and library version on both peers.
 
 See the [transport adapter reference](transport.md) to replicate snapshots.
 
-`RollbackSession.API_VERSION` is 4 for this interface. Integrations upgrading
-from API 3 should define a `RollbackSnapshot` for each state stream and adopt the
-typed session on both peers. API 3 packets and the typed session's packets use
-different wire formats.
+`RollbackSession.api_version()` returns the library release version as a string.
+For example, the build from tag `v0.2.0` returns `"0.2.0"`. The version reports the
+installed addon. The game supplies the matching snapshot layout on both peers.
 
 The manifest declares Godot 4.5 as its minimum. CI uses Godot 4.6.3. Prebuilt
 binaries rely on Godot and the platform's standard system libraries. See the

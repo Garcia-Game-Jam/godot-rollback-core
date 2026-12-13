@@ -18,6 +18,9 @@ Use `-DROLLBACK_GODOT_EXECUTABLE=/path/to/godot` to test with an installed engin
 
 CI builds and tests both Godot binary flavors on Windows, Linux, and Apple Silicon macOS, checks the package contents, and runs the Linux debug library under UndefinedBehaviorSanitizer. Each job has a five-minute timeout.
 
-Maintainers tag a tested commit on `main` as `vMAJOR.MINOR.PATCH` or use a prerelease suffix such as `-rc.1`. CI rebuilds from the tag, verifies the packages, and publishes platform ZIPs and their checksums.
+Set the release version in `VERSION` and merge it to `main`. Tag the tested
+commit with that version prefixed by `v`. For example, `VERSION` of `0.2.0-rc.1`
+requires tag `v0.2.0-rc.1`. CI rejects a mismatched tag before publishing. The
+same version is returned by `RollbackSession.api_version()` in Godot.
 
 See [AGENTS.md](AGENTS.md) for contributor rules and [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for licensing.

@@ -78,13 +78,17 @@ Variant read_field(const uint8_t *bytes, Variant::Type type) {
 } // namespace
 
 void RollbackSession::_bind_methods() {
-	BIND_CONSTANT(API_VERSION);
+	ClassDB::bind_static_method("RollbackSession", D_METHOD("api_version"), &RollbackSession::api_version);
 	ClassDB::bind_method(D_METHOD("configure", "snapshot_script", "capacity", "transport", "stream_id"),
 			&RollbackSession::configure, DEFVAL(Callable()), DEFVAL(0));
 	ClassDB::bind_method(D_METHOD("record", "tick", "snapshot"), &RollbackSession::record);
 	ClassDB::bind_method(D_METHOD("read", "tick"), &RollbackSession::read);
 	ClassDB::bind_method(D_METHOD("send", "tick"), &RollbackSession::send);
 	ClassDB::bind_method(D_METHOD("receive", "packet"), &RollbackSession::receive);
+}
+
+String RollbackSession::api_version() {
+	return ROLLBACK_RELEASE_VERSION;
 }
 
 Error RollbackSession::configure(const Ref<Script> &script, int64_t capacity, const Callable &transport, int64_t id) {

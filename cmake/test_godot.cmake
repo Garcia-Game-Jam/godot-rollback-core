@@ -17,9 +17,11 @@ file(WRITE "${test_dir}/addons/rollback_core/rollback_core.gdextension"
     "[libraries]\n${platform}.${arch} = \"res://addons/rollback_core/bin/${library_name}\"\n"
 )
 
+file(READ "${source_dir}/VERSION" expected_version)
+string(STRIP "${expected_version}" expected_version)
 execute_process(
     COMMAND "${godot_executable}" --headless --path "${test_dir}"
-        --script res://tests/rollback_core_test.gd
+        --script res://tests/rollback_core_test.gd -- "${expected_version}"
     TIMEOUT 45 RESULT_VARIABLE exit_code OUTPUT_VARIABLE stdout ERROR_VARIABLE stderr
 )
 set(output "${stdout}\n${stderr}")

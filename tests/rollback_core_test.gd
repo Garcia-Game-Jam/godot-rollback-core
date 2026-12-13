@@ -8,7 +8,9 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	check(RollbackSession.API_VERSION == 4, "typed API version")
+	var args := OS.get_cmdline_user_args()
+	check(args.size() == 1 and RollbackSession.api_version() == args[0],
+		"Godot API reports the release version declared in VERSION")
 	for old_class: StringName in [&"RollbackCore", &"PackedStateCodec", &"SchemaWriter"]:
 		check(not ClassDB.class_exists(old_class), "legacy class is not registered")
 	_test_session()

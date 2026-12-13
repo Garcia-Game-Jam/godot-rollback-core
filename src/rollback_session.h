@@ -43,7 +43,7 @@ protected:
 	static void _bind_methods();
 
 public:
-	enum { API_VERSION = 4 };
+	static String api_version();
 	Error configure(const Ref<Script> &script, int64_t capacity, const Callable &transport, int64_t id);
 	Error record(int64_t tick, const Ref<RollbackSnapshot> &snapshot);
 	Ref<RollbackSnapshot> read(int64_t tick);
