@@ -1,12 +1,12 @@
 # Godot Rollback Core
 
-A C++ GDExtension for packing rollback state, encoding snapshots, and assembling network packets in Godot. Your game supplies the field schema, simulation, and networking. The extension exposes three Godot classes and can be used alongside a script implementation.
+A C++ GDExtension for packing rollback state, encoding snapshots, and assembling network packets in Godot. Your game supplies the field schema, simulation, and networking. The typed session records and reads Godot snapshots using native storage.
 
 ## Install in a Godot project
 
 1. Choose a version from [Releases](https://github.com/Garcia-Game-Jam/godot-rollback-core/releases). Download the ZIP for each target platform and verify it against the release's `SHA256SUMS`.
-2. Extract `addons/rollback_core/` into your project. On a shared checkout that exports to both platforms, combine the two binary directories and retain the entries for each target in the `.gdextension` manifest. Carry the license and third-party notices with redistributed binaries.
-3. Reopen the project and follow the [Godot API quick start](docs/api.md#typed-rollback-session).
+2. Extract `addons/rollback_core/` into your project. For a project that exports to multiple platforms, combine the binary directories and retain the entries for each target in the `.gdextension` manifest. Carry the license and third-party notices with redistributed binaries.
+3. Reopen the project and follow the [Godot API quick start](docs/api.md#quick-start).
 
 ## Build and test the library
 
