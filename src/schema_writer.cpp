@@ -6,7 +6,6 @@
 #include <godot_cpp/classes/stream_peer_buffer.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/core/error_macros.hpp>
-#include <godot_cpp/variant/utility_functions.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 
@@ -52,9 +51,23 @@ void SchemaWriter::_bind_methods() {
 			&SchemaWriter::encode_body);
 	ClassDB::bind_method(D_METHOD("write_packets", "tick", "max_size", "ids", "names", "bodies"),
 			&SchemaWriter::write_packets);
+
+	BIND_ENUM_CONSTANT(KIND_SCRIPT);
+	BIND_ENUM_CONSTANT(KIND_BOOL8);
+	BIND_ENUM_CONSTANT(KIND_UINT8);
+	BIND_ENUM_CONSTANT(KIND_INT32);
+	BIND_ENUM_CONSTANT(KIND_FLOAT16);
+	BIND_ENUM_CONSTANT(KIND_FLOAT32);
+	BIND_ENUM_CONSTANT(KIND_VEC2F32);
+	BIND_ENUM_CONSTANT(KIND_VEC3F16);
+	BIND_ENUM_CONSTANT(KIND_VEC3F32);
+	BIND_ENUM_CONSTANT(KIND_VARUINT);
+	BIND_ENUM_CONSTANT(KIND_VARUINT_PLUS_ONE);
+	BIND_ENUM_CONSTANT(KIND_CSTRING);
+	BIND_ENUM_CONSTANT(KIND_BYTES);
 }
 
-void SchemaWriter::put_value(int p_kind, const Variant &p_value) {
+bool SchemaWriter::put_value(int64_t p_kind, const Variant &p_value) {
 	switch (p_kind) {
 		case KIND_BOOL8:
 			state.push_back(p_value.booleanize() ? 1 : 0);
@@ -105,20 +118,21 @@ void SchemaWriter::put_value(int p_kind, const Variant &p_value) {
 			put_bytes(state, bytes.ptr(), bytes.size());
 		} break;
 		default:
-			break;
+			return false;
 	}
+	return true;
 }
 
-void SchemaWriter::put_with_serializer(Object *p_serializer, const Variant &p_value) {
-	if (p_serializer == nullptr) {
-		UtilityFunctions::push_error("SchemaWriter: a property has no serializer");
-		return;
+bool SchemaWriter::put_with_serializer(Object *p_serializer, const Variant &p_value) {
+	if (p_serializer == nullptr || !p_serializer->has_method("encode")) {
+		return false;
 	}
 	Ref<StreamPeerBuffer> buffer;
 	buffer.instantiate();
 	p_serializer->call("encode", p_value, buffer);
 	const PackedByteArray bytes = buffer->get_data_array();
 	put_bytes(state, bytes.ptr(), bytes.size());
+	return true;
 }
 
 PackedByteArray SchemaWriter::encode_body(const Array &p_properties, const Dictionary &p_values,
@@ -139,12 +153,14 @@ PackedByteArray SchemaWriter::encode_body(const Array &p_properties, const Dicti
 		}
 		const Variant value = p_values.get(property, Variant());
 		bits[i / 7] |= static_cast<uint8_t>(1 << (i % 7));
-		const int kind = static_cast<int>(static_cast<int64_t>(p_kinds.get(property, int64_t(KIND_SCRIPT))));
+		const int64_t kind = p_kinds.get(property, int64_t(KIND_SCRIPT));
 		if (kind == KIND_SCRIPT) {
 			// By id (get_validated_object): a freed serializer's Variant still holds its pointer.
-			put_with_serializer(p_serializers.get(property, p_fallback).get_validated_object(), value);
+			const bool encoded = put_with_serializer(
+					p_serializers.get(property, p_fallback).get_validated_object(), value);
+			ERR_FAIL_COND_V_MSG(!encoded, PackedByteArray(), "SchemaWriter: a property has no serializer with encode()");
 		} else {
-			put_value(kind, value);
+			ERR_FAIL_COND_V_MSG(!put_value(kind, value), PackedByteArray(), "SchemaWriter: unknown wire kind");
 		}
 	}
 	for (size_t i = 0; i + 1 < bits.size(); i++) {
@@ -181,13 +197,16 @@ TypedArray<PackedByteArray> SchemaWriter::write_packets(int64_t p_tick, int64_t 
 	state.clear();
 	for (int64_t i = 0; i < p_ids.size(); i++) {
 		bits.clear();
-		if (p_ids[i] >= 0) {
-			put_varuint(bits, p_ids[i]);
+		const int64_t id = p_ids[i];
+		ERR_FAIL_COND_V_MSG(id == 0, TypedArray<PackedByteArray>(), "SchemaWriter: packet ID zero is reserved");
+		if (id > 0) {
+			put_varuint(bits, id);
 		} else {
 			bits.push_back(0);
 			put_cstring(bits, p_names[i]);
 		}
 		const PackedByteArray body = p_bodies[i];
+		ERR_FAIL_COND_V_MSG(body.is_empty(), TypedArray<PackedByteArray>(), "SchemaWriter: packet body is empty");
 		put_bytes(bits, body.ptr(), body.size());
 		// A frame over the limit still goes out, alone, as _PacketBuffer sends it.
 		if (!state.empty() && p_max_size > 0

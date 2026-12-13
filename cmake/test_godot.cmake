@@ -31,6 +31,10 @@ foreach(expected IN ITEMS
     "PackedStateCodec: invalid or truncated state"
     "PackedStateCodec: clear"
     "SchemaWriter: write_packets"
+    "SchemaWriter: unknown wire kind"
+    "SchemaWriter: a property has no serializer"
+    "SchemaWriter: packet ID zero is reserved"
+    "SchemaWriter: packet body is empty"
 )
     string(REGEX MATCHALL "ERROR: ${expected}" matches "${output}")
     list(LENGTH matches count)

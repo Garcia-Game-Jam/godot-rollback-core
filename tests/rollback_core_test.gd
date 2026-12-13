@@ -87,19 +87,19 @@ func _test_codec() -> void:
 func _test_schema() -> void:
 	var writer := ClassDB.instantiate(&"SchemaWriter") as Object
 	var dense: PackedByteArray = writer.call(&"encode_body", ["count", "tag", "custom"],
-		{"count": -2, "tag": "hi", "custom": 6}, {"count": 3, "tag": 11},
+		{"count": -2, "tag": "hi", "custom": 6}, {"count": SchemaWriter.KIND_INT32, "tag": SchemaWriter.KIND_CSTRING},
 		{"custom": Serializer.new()}, null, false)
 	check(dense == PackedByteArray([8, 254, 255, 255, 255, 104, 105, 0, 7]),
 		"dense data and script serializer match known wire bytes")
 
 	var sparse: PackedByteArray = writer.call(&"encode_body",
 		["a", "b", "c", "d", "e", "f", "g", "h"], {"a": 17, "h": 42},
-		{"a": 2, "h": 2}, {}, null, true)
+		{"a": SchemaWriter.KIND_UINT8, "h": SchemaWriter.KIND_UINT8}, {}, null, true)
 	check(sparse == PackedByteArray([2, 129, 1, 17, 42]),
 		"sparse mask covers more than seven properties")
 
 	var wrapped: PackedByteArray = writer.call(&"encode_body", ["a"],
-		{"a": 9223372036854775807}, {"a": 10}, {}, null, false)
+		{"a": 9223372036854775807}, {"a": SchemaWriter.KIND_VARUINT_PLUS_ONE}, {}, null, false)
 	check(wrapped == PackedByteArray([1, 0]), "offset varuint uses signed wrap at the limit")
 
 	var packets: Array = writer.call(&"write_packets", 7, 7, PackedInt64Array([1, -1]),
@@ -127,6 +127,19 @@ func _test_callback_and_bad_arguments() -> void:
 	var packets: Array = writer.call(&"write_packets", 1, 8, PackedInt64Array([1]),
 		PackedStringArray(), [PackedByteArray([5])])
 	check(packets.is_empty(), "argument length mismatches are refused")
+
+	var invalid_kind: PackedByteArray = writer.call(&"encode_body", ["a", "b"],
+		{"a": 1, "b": 2}, {"a": SchemaWriter.KIND_UINT8, "b": 4294967298}, {}, null, false)
+	check(invalid_kind.is_empty(), "an unknown kind discards the entire body")
+	var missing_serializer: PackedByteArray = writer.call(&"encode_body", ["a"],
+		{"a": 1}, {}, {}, null, false)
+	check(missing_serializer.is_empty(), "a missing script serializer returns no body")
+	var reserved_id: Array = writer.call(&"write_packets", 1, 1, PackedInt64Array([1, 2, 0]),
+		PackedStringArray(["", "", ""]), [PackedByteArray([5]), PackedByteArray([6]), PackedByteArray([7])])
+	check(reserved_id.is_empty(), "ID zero discards the entire batch")
+	var empty_body: Array = writer.call(&"write_packets", 1, 8, PackedInt64Array([1]),
+		PackedStringArray([""]), [PackedByteArray()])
+	check(empty_body.is_empty(), "an invalid encoded body produces no packets")
 
 
 func check(condition: bool, context: String) -> void:

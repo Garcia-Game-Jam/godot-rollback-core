@@ -27,8 +27,8 @@ class SchemaWriter : public RefCounted {
 	// See ReentryGuard: a GDScript serializer runs inside encode_body().
 	bool busy = false;
 
-	void put_value(int p_kind, const Variant &p_value);
-	void put_with_serializer(Object *p_serializer, const Variant &p_value);
+	bool put_value(int64_t p_kind, const Variant &p_value);
+	bool put_with_serializer(Object *p_serializer, const Variant &p_value);
 
 protected:
 	static void _bind_methods();
@@ -56,10 +56,12 @@ public:
 	// Sparse writes the changed-property bits and skips properties with no value.
 	PackedByteArray encode_body(const Array &p_properties, const Dictionary &p_values, const Dictionary &p_kinds,
 			const Dictionary &p_serializers, const Variant &p_fallback, bool p_sparse);
-	// _PacketBuffer over one peer's frames: an id at or above zero is written as a number,
+	// _PacketBuffer over one peer's frames: a positive ID is written as a number,
 	// below zero as the subject's full name.
 	TypedArray<PackedByteArray> write_packets(int64_t p_tick, int64_t p_max_size, const PackedInt64Array &p_ids,
 			const PackedStringArray &p_names, const Array &p_bodies);
 };
 
 } // namespace godot
+
+VARIANT_ENUM_CAST(godot::SchemaWriter::Kind);
