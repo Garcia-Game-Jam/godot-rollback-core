@@ -5,7 +5,7 @@ A C++ GDExtension for packing rollback state, encoding snapshots, and assembling
 ## Install in a Godot project
 
 1. Choose a version from [Releases](https://github.com/Garcia-Game-Jam/godot-rollback-core/releases). Download the ZIP for each target platform and verify it against the release's `SHA256SUMS`.
-2. Extract `addons/rollback_core/` into your project. On a shared checkout that exports to both platforms, combine the two binary directories and retain all four entries in the `.gdextension` manifest. Carry the license and third-party notices with redistributed binaries.
+2. Extract `addons/rollback_core/` into your project. On a shared checkout that exports to both platforms, combine the two binary directories and retain the entries for each target in the `.gdextension` manifest. Carry the license and third-party notices with redistributed binaries.
 3. Reopen the project so Godot loads the GDExtension. Check the API version before opting in to the native path.
 
 ```gdscript
@@ -19,13 +19,13 @@ func make_codec(fields: Array) -> Object:
     return codec
 ```
 
-Pass an ordered list of `[object, property, Variant.Type]` triples. Call `pack()` to capture the fields and `unpack(bytes)` to restore them. `SchemaWriter` encodes dense or sparse snapshot bodies and groups frames into packets. The caller supplies a script serializer for any custom wire type.
+Pass an ordered list of `[object, property, Variant.Type]` triples. Call `pack()` to capture the fields and `unpack(bytes)` to restore them. See the [Godot API contract](docs/api.md) for supported fields, the schema writer, and error behavior.
 
 Use each instance on the Godot main thread. Both endpoints need the same field table. Apply snapshots from a trusted producer. A truncated snapshot can apply earlier fields before returning an error, and packed strings have a 16-bit UTF-8 length. Packet size is a batching target, so a single frame can exceed it.
 
 ## Build and test the library
 
-Use CMake 3.22 or newer, Python 3 for godot-cpp’s binding generator, and a C++17 compiler on x86_64 Windows or Linux. CI tests with Godot 4.6.3.
+Use CMake 3.22 or newer, Python 3 for godot-cpp’s binding generator, and a C++17 compiler. CI targets x86_64 Windows and Linux and arm64 macOS on Apple Silicon. CI tests with Godot 4.6.3.
 
 ```sh
 git submodule update --init
@@ -39,8 +39,8 @@ Use `-DROLLBACK_GODOT_EXECUTABLE=/path/to/godot` to test with an installed engin
 
 ## CI and releases
 
-CI builds and tests both Godot binary flavors on Windows and Linux, checks the package contents, and runs the Linux debug library under UndefinedBehaviorSanitizer. Each job has a five-minute timeout.
+CI builds and tests both Godot binary flavors on Windows, Linux, and Apple Silicon macOS, checks the package contents, and runs the Linux debug library under UndefinedBehaviorSanitizer. Each job has a five-minute timeout.
 
-Maintainers tag a tested commit on `main` as `vMAJOR.MINOR.PATCH` or use a prerelease suffix such as `-rc.1`. CI rebuilds from the tag, verifies the packages, and publishes both ZIPs and their checksums.
+Maintainers tag a tested commit on `main` as `vMAJOR.MINOR.PATCH` or use a prerelease suffix such as `-rc.1`. CI rebuilds from the tag, verifies the packages, and publishes platform ZIPs and their checksums.
 
 See [AGENTS.md](AGENTS.md) for contributor rules and [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for licensing.

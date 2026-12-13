@@ -14,7 +14,7 @@ file(COPY_FILE "${library}" "${test_dir}/addons/rollback_core/bin/${library_name
 file(WRITE "${test_dir}/.godot/extension_list.cfg" "res://addons/rollback_core/rollback_core.gdextension\n")
 file(WRITE "${test_dir}/addons/rollback_core/rollback_core.gdextension"
     "[configuration]\nentry_symbol = \"rollback_core_init\"\ncompatibility_minimum = \"4.5\"\n\n"
-    "[libraries]\n${platform}.x86_64 = \"res://addons/rollback_core/bin/${library_name}\"\n"
+    "[libraries]\n${platform}.${arch} = \"res://addons/rollback_core/bin/${library_name}\"\n"
 )
 
 execute_process(

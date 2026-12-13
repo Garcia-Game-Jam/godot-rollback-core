@@ -5,8 +5,7 @@
 
 namespace godot {
 
-// Phase 0 of docs/plans/cpp-rollback-core.md: proves the extension loads and prices an
-// empty call from GDScript. The work is in PackedStateCodec and
+// Version and call-overhead probes for the extension. Snapshot work is in PackedStateCodec and
 // SchemaWriter. Memory rules: never own a Godot object (keep ObjectIDs and bytes),
 // no raw new/delete, and clear() on session reset.
 class RollbackCore : public RefCounted {

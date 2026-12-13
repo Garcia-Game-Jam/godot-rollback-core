@@ -12,9 +12,9 @@
   less. Use read-only token permissions for builds and tests, pin external
   actions to commit SHAs, and verify the engine archive against its pinned hash.
 - Keep the Godot C++ binding profile limited to the classes the extension and
-  generated bindings use. Test Linux and Windows artifacts before changing
-  supported platforms or the package layout.
-- Submit changes to main through a pull request. Require one approving review and
-  passing Linux, Windows, and Linux sanitizer checks.
+  generated bindings use. Test Windows x86_64, Linux x86_64, and Apple
+  Silicon macOS artifacts before changing the package layout.
+- Submit changes to main through a pull request. Require one approving review
+  and passing Linux, Windows, macOS, and Linux sanitizer checks.
 - Changes to repository visibility, publishing, or licensing require maintainer
   approval. Preserve third-party notices in every distributed package.
