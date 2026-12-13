@@ -72,16 +72,31 @@ func _test_session() -> void:
 	if packets.size() != 1:
 		return
 	var packet := packets[0]
-	check(packet.size() == 30, "packet size is 9 header bytes and 21 fixed-width field bytes")
-	check(packet[0] == 255 and packet.decode_u64(1) == 4, "the stream byte precedes the tick")
-	check(remote.receive(packet) == OK, "receive validated packet into history")
+	# Header, bool, three little-endian float32s, then signed int64 -99.
+	var wire_fixture := PackedByteArray([
+		255, 4, 0, 0, 0, 0, 0, 0, 0,
+		1, 0, 0, 128, 63, 0, 0, 0, 64, 0, 0, 64, 64,
+		157, 255, 255, 255, 255, 255, 255, 255,
+	])
+	check(packet == wire_fixture, "encoder matches the exact 30-byte wire layout")
+	check(remote.receive(wire_fixture) == OK, "receiver accepts independently specified wire bytes")
 	_check_sequence(remote, 4, -99, "receiver restores values")
 	check(incompatible.receive(packet) == ERR_INVALID_DATA, "same layout routed to another stream is refused")
 	check(remote.receive(packet.slice(0, packet.size() - 1)) == ERR_INVALID_DATA, "truncation is refused")
-	var invalid := packet.duplicate()
+	var invalid := wire_fixture.duplicate()
 	invalid[9] = 2
 	check(remote.receive(invalid) == ERR_INVALID_DATA, "noncanonical bool is refused")
+	invalid = wire_fixture.duplicate()
+	invalid[0] = 0
+	check(remote.receive(invalid) == ERR_INVALID_DATA, "wrong stream cannot overwrite an occupied slot")
+	invalid = wire_fixture.duplicate()
+	invalid[8] = 128
+	check(remote.receive(invalid) == ERR_INVALID_DATA, "out-of-range tick is refused")
 	_check_sequence(remote, 4, -99, "invalid input leaves history intact")
+
+	check(remote.record(6, sample) == OK, "receiver advances its history window")
+	check(remote.receive(wire_fixture) == ERR_INVALID_DATA, "delayed packet cannot evict a newer tick")
+	_check_sequence(remote, 6, 55, "delayed input preserves the occupied slot")
 	check(local.record(6, sample) == OK and local.read(4) == null, "ring expires old ticks")
 	check(local.record(4, sample) == ERR_INVALID_PARAMETER, "stale tick cannot overwrite the ring")
 	check(local.record(5, sample) == OK and local.record(5, sample) == OK, "in-window replay may overwrite")
