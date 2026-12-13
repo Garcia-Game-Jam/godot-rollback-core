@@ -15,16 +15,18 @@ class MotionSnapshot extends RollbackSnapshot:
     var position: Vector3
     var sequence: int
 
-func save_and_read(tick: int, position: Vector3) -> MotionSnapshot:
-    var history := RollbackSession.new()
-    if history.configure(MotionSnapshot, 120) != OK:
-        return null
+var history := RollbackSession.new()
 
+func setup_history() -> Error:
+    return history.configure(MotionSnapshot, 120)
+
+func save_position(tick: int, position: Vector3) -> Error:
     var snapshot := MotionSnapshot.new()
     snapshot.position = position
     snapshot.sequence = tick
-    if history.record(tick, snapshot) != OK:
-        return null
+    return history.record(tick, snapshot)
+
+func read_position(tick: int) -> MotionSnapshot:
     return history.read(tick) as MotionSnapshot
 ```
 
